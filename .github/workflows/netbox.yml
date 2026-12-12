@@ -1,0 +1,86 @@
+name: NetBox integration
+# Installs the plugin and ictdesigntools in a throwaway NetBox (Docker), runs the plugin's tests
+# there, then loads an ictdesigntools GPU cluster build through the REST API with the plugin
+# loaded. Against a pinned NetBox release and the latest image. Never talks to a real NetBox.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "41 6 * * *"  # catches a new NetBox release or an ictdesigntools change
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: netbox-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  netbox:
+    name: NetBox ${{ matrix.netbox }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        netbox: [v4.7.7, latest]
+    env:
+      NETBOX_URL: http://localhost:8000
+      NETBOX_TOKEN: 0123456789abcdef0123456789abcdef01234567  # a throwaway NetBox in this job
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: eronlloyd/ictdesigntools
+          path: ictdesigntools
+      - uses: astral-sh/setup-uv@v7
+      - name: Build wheels
+        run: |
+          uv build --wheel -o .github/netbox/dist .
+          uv build --wheel -o .github/netbox/dist ictdesigntools
+          echo "ictdesigntools $(git -C ictdesigntools rev-parse --short HEAD)"
+      - name: Build the NetBox image
+        run: |
+          docker build --pull --build-arg NETBOX_TAG=${{ matrix.netbox }} -t netbox-ci .github/netbox
+      - name: Start NetBox
+        run: |
+          docker network create nb
+          docker run -d --name nb-pg --network nb -e POSTGRES_USER=netbox \
+            -e POSTGRES_PASSWORD=netbox -e POSTGRES_DB=netbox postgres:17-alpine
+          docker run -d --name nb-redis --network nb redis:7-alpine
+          # Listen on IPv4: the image's launcher binds "::", which some kernels refuse.
+          docker run --rm --entrypoint cat netbox-ci /opt/netbox/launch-netbox.sh \
+            | sed 's/--host "::"/--host "0.0.0.0"/' > launch.sh
+          chmod +x launch.sh
+          docker run -d --name netbox --network nb -p 8000:8080 \
+            -v "$PWD/launch.sh:/opt/netbox/launch-netbox.sh:ro" \
+            -e DB_HOST=nb-pg -e DB_USER=netbox -e DB_PASSWORD=netbox -e DB_NAME=netbox \
+            -e REDIS_HOST=nb-redis -e REDIS_CACHE_HOST=nb-redis \
+            -e SECRET_KEY=ci-secret-key-ci-secret-key-ci-secret-key-ci-secret-key-0000 \
+            -e SUPERUSER_NAME=admin -e SUPERUSER_PASSWORD=admin \
+            netbox-ci
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$NETBOX_URL/api/status/" || true)
+            if [ "$code" = "200" ] || [ "$code" = "403" ]; then break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' netbox)" != true ]; then exit 1; fi
+            sleep 5
+          done
+          docker exec netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py shell -c "
+          from users.models import Token, User
+          Token(user=User.objects.get(username='admin'), version=1, token='$NETBOX_TOKEN').save()
+          "
+      - name: NetBox version
+        run: |
+          curl -sf -H "Authorization: Token $NETBOX_TOKEN" "$NETBOX_URL/api/status/" \
+            | jq -r '"NetBox \(."netbox-version"), Python \(."python-version"), plugins \(.plugins)"' \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Plugin tests in NetBox
+        run: |
+          docker exec -w /opt/netbox/netbox netbox \
+            /opt/netbox/venv/bin/python manage.py test netbox_facilities --noinput -v 2
+      - name: Load an ictdesigntools build with the plugin loaded
+        working-directory: ictdesigntools
+        run: |
+          uv sync --locked
+          uv run python scripts/netbox_roundtrip.py dgx-h100
+      - if: failure()
+        run: docker logs netbox | tail -100

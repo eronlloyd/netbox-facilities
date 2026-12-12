@@ -1,3 +1,5 @@
+from unittest import skipUnless
+
 from django.test import TestCase
 from .models import OperationalRequirementProfile
 
@@ -60,3 +62,101 @@ class OperationalRequirementProfileTest(TestCase):
         self.assertEqual(profile.operational_level, 4)
         self.assertEqual(profile.availability_rank, 3) 
         self.assertIsNone(profile.availability_class)
+
+from django.test import Client
+from django.urls import reverse
+
+from dcim.models import Location, Site
+from users.models import User
+
+from .models import LocationProfile
+
+
+class PluginViewsTest(TestCase):
+    """The plugin's pages, and NetBox's own pages with the plugin loaded, render."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_superuser(username='facilities-test', password='x')
+        cls.site = Site.objects.create(name='Site 1', slug='site-1')
+        cls.location = Location.objects.create(site=cls.site, name='Hall 1', slug='hall-1')
+        cls.bare = Location.objects.create(site=cls.site, name='Hall 2', slug='hall-2')
+        cls.profile = LocationProfile.objects.create(
+            location=cls.location, profile_type='room', area_square_feet=1200,
+        )
+
+    def setUp(self):
+        self.client = Client()
+        self.client.force_login(self.user)
+
+    def get(self, url):
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200, url)
+        return response
+
+    def test_netbox_pages(self):
+        for url in ('/', reverse('dcim:site_list'), self.site.get_absolute_url()):
+            self.get(url)
+
+    def test_location_panel(self):
+        self.assertContains(self.get(self.location.get_absolute_url()), 'Architectural Profile')
+        self.assertContains(self.get(self.bare.get_absolute_url()), 'Create Profile')
+
+    def test_panel_only_on_locations(self):
+        self.assertNotContains(self.get(self.site.get_absolute_url()), 'Architectural Profile')
+
+    def test_location_profile_views(self):
+        name = 'plugins:netbox_facilities:locationprofile'
+        self.assertContains(self.get(reverse(f'{name}_list')), 'Hall 1')
+        self.assertContains(self.get(self.profile.get_absolute_url()), 'Structural Profile')
+        self.get(reverse(f'{name}_add'))
+        self.get(reverse(f'{name}_edit', kwargs={'pk': self.profile.pk}))
+        self.get(reverse(f'{name}_delete', kwargs={'pk': self.profile.pk}))
+
+    def test_add_location_profile(self):
+        response = self.client.post(reverse('plugins:netbox_facilities:locationprofile_add'), {
+            'location': self.bare.pk, 'profile_type': 'cac', 'area_square_feet': '400',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self.bare.profile.profile_type, 'cac')
+
+
+try:
+    import ictdesigntools
+except ImportError:  # the plugin does not need it yet; the integration workflow installs it
+    ictdesigntools = None
+
+
+@skipUnless(ictdesigntools, 'ictdesigntools is not installed')
+class IctDesignToolsTest(TestCase):
+    """A layout from ictdesigntools, loaded as NetBox locations with location profiles, in the
+    NetBox process the plugin runs in."""
+
+    def test_layout_to_location_profiles(self):
+        from ictdesigntools.spaces.floor import Floor, Layout, Space, rect
+        from ictdesigntools.spaces.netbox import to_netbox
+        from ictdesigntools.units import M_PER_FT, m_to_ft
+
+        floor = Floor('Data hall 1', rect(0, 0, 30000, 20000))
+        mda = Space('mda', 'MDA', rect(0, 0, 6000, 5000), ceiling_mm=3600)
+        layout = Layout(floor, spaces=[mda])
+        site = Site.objects.create(name='DC 1', slug='dc-1')
+        data = to_netbox(layout, site.slug)
+
+        made = {}
+        for row in data['locations']:
+            made[row['slug']] = Location.objects.create(
+                site=site, name=row['name'], slug=row['slug'], parent=made.get(row.get('parent')),
+                description=row['description'],
+            )
+        room = made['data-hall-1-mda']
+        LocationProfile.objects.create(
+            location=room, profile_type='room',
+            area_square_feet=round(mda.area_m2 / M_PER_FT**2, 2),
+            ceiling_height_feet=round(m_to_ft(mda.ceiling_mm / 1000), 2),
+        )
+
+        room.refresh_from_db()
+        self.assertEqual(room.parent, made['data-hall-1'])
+        self.assertEqual(float(room.profile.area_square_feet), 322.92)  # 30 m²
+        self.assertEqual(float(room.profile.ceiling_height_feet), 11.81)  # 3.6 m
