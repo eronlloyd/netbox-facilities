@@ -5,7 +5,7 @@ class ICTDesignConfig(PluginConfig):
     name = 'netbox_ictdesign'
     verbose_name = 'ICT Design'
     description = (
-        'ICT design in NetBox, built on ictdesigntools: BICSI 002 facilities and '
+        'ICT design in NetBox, built on ictdesign: BICSI 002 facilities and '
         'CONA/CONE optical design'
     )
     version = '0.2.0'

@@ -121,13 +121,13 @@ class PluginViewsTest(TestCase):
 
 
 class IctDesignToolsTest(TestCase):
-    """A layout from ictdesigntools, loaded as NetBox locations with location profiles, in the
+    """A layout from ictdesign, loaded as NetBox locations with location profiles, in the
     NetBox process the plugin runs in."""
 
     def test_layout_to_location_profiles(self):
-        from ictdesigntools.spaces.floor import Floor, Layout, Space, rect
-        from ictdesigntools.spaces.netbox import to_netbox
-        from ictdesigntools.units import M_PER_FT, m_to_ft
+        from ictdesign.spaces.floor import Floor, Layout, Space, rect
+        from ictdesign.spaces.netbox import to_netbox
+        from ictdesign.units import M_PER_FT, m_to_ft
 
         floor = Floor('Data hall 1', rect(0, 0, 30000, 20000))
         mda = Space('mda', 'MDA', rect(0, 0, 6000, 5000), ceiling_mm=3600)

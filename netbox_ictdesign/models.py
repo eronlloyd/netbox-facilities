@@ -298,7 +298,7 @@ class LocationProfileTypeChoices(ChoiceSet):
 
 class LocationProfile(NetBoxModel):
     """A location's architectural and structural profile. Each quantity is entered in a unit of
-    the user's choice and also kept in metric (m², mm, kN/m²), the units ictdesigntools uses."""
+    the user's choice and also kept in metric (m², mm, kN/m²), the units ictdesign uses."""
 
     location = models.OneToOneField(
         to='dcim.Location',

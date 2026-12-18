@@ -11,5 +11,5 @@
 The [NetBox integration workflow](.github/workflows/netbox.yml) runs the plugin's tests in a
 throwaway NetBox for the pinned release above and for the latest `netboxcommunity/netbox`
 image, nightly and on every pull request. It installs
-[ictdesigntools](https://github.com/eronlloyd/ictdesigntools) with the plugin and loads one
+[ictdesign](https://github.com/eronlloyd/ictdesign) with the plugin and loads one
 of its GPU cluster builds through the REST API with the plugin loaded.

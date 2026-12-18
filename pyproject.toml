@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "netbox-ictdesign"
 version = "0.2.0"
-description = "ICT design in NetBox, built on ictdesigntools: BICSI 002 facilities and CONA/CONE optical design"
+description = "ICT design in NetBox, built on ictdesign: BICSI 002 facilities and CONA/CONE optical design"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE.md"]
 authors = [{ name = "Telecom Craft" }]
 requires-python = ">=3.14"
-dependencies = ["ictdesigntools>=0.4"]
+dependencies = ["ictdesign>=0.5"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: Django",

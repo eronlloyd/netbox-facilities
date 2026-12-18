@@ -1,7 +1,7 @@
 # NetBox ICT Design
 
 NetBox ICT Design (`netbox-ictdesign`) is a [NetBox](https://github.com/netbox-community/netbox) plugin for
-ICT design, built on [ictdesigntools](https://github.com/eronlloyd/ictdesigntools). It has two halves:
+ICT design, built on [ictdesign](https://github.com/eronlloyd/ictdesign). It has two halves:
 
 - **Facilities** models the architectural, structural, MEP (mechanical, electrical, and plumbing) and security
   facilities that make up the gray space of a data center and support the ITE (IT equipment) in the white space,
@@ -14,7 +14,7 @@ ICT design, built on [ictdesigntools](https://github.com/eronlloyd/ictdesigntool
 ## Installation
 
 The plugin needs NetBox 4.7 or later on Python 3.14 (see [COMPATIBILITY.md](COMPATIBILITY.md)). Install it
-into NetBox's virtual environment, which also installs ictdesigntools from PyPI. Until the plugin is on PyPI,
+into NetBox's virtual environment, which also installs ictdesign from PyPI. Until the plugin is on PyPI,
 install it from GitHub:
 
 ```sh
@@ -40,7 +40,7 @@ python manage.py migrate netbox_ictdesign
 ```
 
 Quantities are entered in the unit of your choice (square feet or square meters, feet or meters, psf or kPa)
-and also stored in metric, the units ictdesigntools works in.
+and also stored in metric, the units ictdesign works in.
 
 ## Testing
 
