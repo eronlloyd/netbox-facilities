@@ -76,7 +76,7 @@ jobs:
       - name: Plugin tests in NetBox
         run: |
           docker exec -w /opt/netbox/netbox netbox \
-            /opt/netbox/venv/bin/python manage.py test netbox_facilities --noinput -v 2
+            /opt/netbox/venv/bin/python manage.py test netbox_ictdesign --noinput -v 2
       - name: Load an ictdesigntools build with the plugin loaded
         working-directory: ictdesigntools
         run: |
