@@ -7,6 +7,7 @@ class FacilitiesConfig(PluginConfig):
     version = '0.1.0'
     base_url = 'facilities'
     author = 'Telecom Craft'
+    min_version = '4.7.0'
     
     # You can add default settings here later if needed
     default_settings = {}

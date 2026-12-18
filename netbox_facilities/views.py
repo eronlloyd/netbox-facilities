@@ -1,20 +1,27 @@
 from netbox.views import generic
+from utilities.views import register_model_view
+
 from . import forms, models, tables
 
 # 1. The Detail View (Looking at a single Location Profile)
+@register_model_view(models.LocationProfile)
 class LocationProfileView(generic.ObjectView):
     queryset = models.LocationProfile.objects.all()
 
 # 2. The Create/Edit View (The form page)
+@register_model_view(models.LocationProfile, 'add', detail=False)
+@register_model_view(models.LocationProfile, 'edit')
 class LocationProfileEditView(generic.ObjectEditView):
     queryset = models.LocationProfile.objects.all()
     form = forms.LocationProfileForm
 
 # 3. The Delete View (The confirmation page)
+@register_model_view(models.LocationProfile, 'delete')
 class LocationProfileDeleteView(generic.ObjectDeleteView):
     queryset = models.LocationProfile.objects.all()
 
 # The List View (Looking at all Location Profiles)
+@register_model_view(models.LocationProfile, 'list', path='', detail=False)
 class LocationProfileListView(generic.ObjectListView):
     queryset = models.LocationProfile.objects.all()
     table = tables.LocationProfileTable

@@ -4,4 +4,7 @@ __pycache__/
 .idea
 .coverage
 .vscode
-.python-version
+.python-version*.egg-info/
+build/
+dist/
+.github/netbox/dist/

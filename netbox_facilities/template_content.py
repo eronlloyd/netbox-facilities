@@ -3,7 +3,7 @@ from netbox.plugins import PluginTemplateExtension
 
 class LocationProfilePanel(PluginTemplateExtension):
     # This tells NetBox exactly which core model's view we want to modify
-    model = 'dcim.location'
+    models = ['dcim.location']
 
     # This tells NetBox to inject our code into the right column of the page
     def right_page(self):
